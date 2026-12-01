@@ -2,6 +2,7 @@
   imports = [
     ./modules/niri.nix
     ./modules/noctalia.nix
+    ./modules/app-themes.nix
     # Disabled: the SekaiPop phone is no longer part of the Noctalia session.
     # Noctalia owns the wallpaper, notifications and theming again. The module
     # and its shell.qml are kept (not deleted); re-add this import to restore
