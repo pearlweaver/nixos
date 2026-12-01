@@ -1296,6 +1296,8 @@
         };
       };
 
+      # Noctalia owns the palette on this session: the wallpaper below is
+      # enabled again, so this samples it and renders every template from it.
       theme = {
         mode = "dark";
         source = "wallpaper";
@@ -1456,11 +1458,12 @@
         view_mode = "list";
       };
 
-      # Off: the SekaiPop phone's WallpaperLayer is the session's only
-      # background (home/modules/sekaipop-phone.nix). Two background surfaces
-      # would stack in an undefined order.
+      # On: Noctalia is the session's only background again. This was off
+      # because the SekaiPop phone drew the wallpaper itself
+      # (home/modules/sekaipop-phone.nix, now disabled). Re-enabling it is also
+      # what feeds theme.source = "wallpaper" above.
       wallpaper = {
-        enabled = false;
+        enabled = true;
         fill_mode = "crop";
         transition = ["fade" "wipe" "disc" "stripes" "zoom" "honeycomb"];
         transition_duration = 1500;
@@ -1475,13 +1478,13 @@
         auto_locate = false;
       };
 
-      # Off: the phone's NotificationSource owns org.freedesktop.Notifications.
-      # Only one program may; Noctalia's panel/history will be empty by design.
-      # The table is [notification] singular; [notifications] is ignored, which
-      # is why Noctalia kept the bus name before. The duration_* keys are not
-      # in Noctalia v5's schema.
+      # On: the phone's NotificationSource is gone, so Noctalia is the only
+      # process on org.freedesktop.Notifications again and the bar's
+      # notifications widget and history work.
+      # The table is [notification] singular; [notifications] is ignored. The
+      # duration_* keys are not in Noctalia v5's schema.
       notification = {
-        enable_daemon = false;
+        enable_daemon = true;
         position = "top_right";
         layer = "top"; # use 'overlay' if you want them to appear in fullscreen mode
       };
@@ -1520,8 +1523,10 @@
       };
 
       plugins = {
-        # The phone's WallpaperLayer drives mpvpaper itself now. The settings
-        # below are kept as documentation of the old setup and are inert.
+        # The phone's WallpaperLayer is disabled, so mpvpaper is no longer
+        # driven by it. Video wallpapers now come from Noctalia's
+        # video-wallpaper plugin, which keeps its own runtime settings; the
+        # block below is the old mpvpaper plugin's and stays inert as history.
         enabled = [ ];
         settings."noctalia/mpvpaper" = {
           video_directory = "/home/thedreamdev/Pictures/Wallpapers";

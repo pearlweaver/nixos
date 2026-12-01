@@ -17,7 +17,7 @@ system/configs/            grouped service clusters with their own imports/
 home/home.nix              home-manager root (Niri + Noctalia)
 home/home-ryoku.nix        home-manager root (Hyprland + Ryoku)
 home/modules/              aggregator/feature modules (perla.nix lives here)
-home/modules/sekaipop-phone.nix  SekaiPop's phone as a standalone shell on niri
+home/modules/sekaipop-phone.nix  SekaiPop's phone shell for niri — DISABLED, not imported
 home/modules/sekaipop-phone/     its shell.qml
 home/configs/<app>/        per-app modules, each with a themes/ subdir
 pkgs/                      custom packages (overlaid onto pkgs)
@@ -85,19 +85,28 @@ also set in both files, and their `permittedInsecurePackages` differ.
   break the `ryoku` generation silently. Some settings are also declared twice,
   once in each of those files.
 
-## The phone on niri
+## The phone on niri (disabled)
 
-`home/modules/sekaipop-phone.nix` runs SekaiPop's Quick Panel (the SekaiPop
-phone) as a **second, tiny Quickshell shell** (`qs -c sekaipop-phone`) on the
-Niri + Noctalia session. Noctalia keeps the bar, launcher, lock and session
-chrome; the phone owns `org.freedesktop.Notifications` and the wallpaper.
+`home/modules/sekaipop-phone.nix` used to run SekaiPop's Quick Panel (the
+SekaiPop phone) as a **second, tiny Quickshell shell** (`qs -c sekaipop-phone`)
+on the Niri + Noctalia session, owning `org.freedesktop.Notifications` and the
+wallpaper. It is **currently disabled**: `home/home.nix` does not import it, so
+Noctalia is again the only background and the only notification daemon
+(`[wallpaper].enabled = true`, `[notification].enable_daemon = true` in
+`home/modules/noctalia.nix`). Noctalia also owns the palette, derived from its
+wallpaper (`theme.source = "wallpaper"`).
+
+The module, `shell.qml` and the `niri.nix` binds/layer rule are **commented out,
+not deleted**, so restoring the phone is a small, explicit change. To bring it
+back: un-comment the import in `home.nix`, the startup/binds/layer rule in
+`home/modules/niri.nix`, and re-disable Noctalia's wallpaper and notification
+daemon in `home/modules/noctalia.nix`. Keep those toggles in sync with the
+module.
 
 - Its QML is `pkgs.sekaipop`'s tree, symlinked around `home/modules/sekaipop-phone/shell.qml`.
 - Every patch in `pkgs/sekaipop/phone-niri.patch` is gated on
   `NiriWorkspaces.running`, so the Hyprland `sekaipop` profile is unchanged.
   Do not add an ungated patch.
-- Disabling Noctalia's daemon/wallpaper happens in `home/modules/noctalia.nix`;
-  keep those three toggles in sync with this module.
 - Lock and sleep go through `noctalia msg session lock` (the phone has no lock
   surface of its own).
 

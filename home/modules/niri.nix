@@ -9,9 +9,11 @@ in {
       spawn-at-startup = [
         { command = [ "noctalia" ]; }
         { command = [ "xwayland-satellite" ]; }
-        # The SekaiPop phone: notifications, the hot-edge quick panel and the
-        # wallpaper. Noctalia keeps the bar and the lock.
-        { command = [ "qs" "-c" "sekaipop-phone" ]; }
+        # The SekaiPop phone used to start here as a second Quickshell shell
+        # (notifications, hot-edge quick panel, wallpaper). Disabled: Noctalia
+        # owns all three on this session again. See
+        # home/modules/sekaipop-phone.nix and the toggles in noctalia.nix.
+        # { command = [ "qs" "-c" "sekaipop-phone" ]; }
       ];
 
       input = {
@@ -86,15 +88,19 @@ in {
       ];
 
       layer-rules = [
+        # The phone's wallpaper layer is gone with the phone; the rule is kept
+        # commented so restoring home/modules/sekaipop-phone.nix is a one-line
+        # change here too.
+        # {
+        #   matches = [
+        #     {
+        #       namespace = "sekaipop-wallpaper";
+        #     }
+        #   ];
+        #   place-within-backdrop = true;
+        # }
         {
-          matches = [
-            {
-              namespace = "sekaipop-wallpaper";
-            }
-          ];
-          place-within-backdrop = true;
-        }
-        {
+          # Still needed: Noctalia's video-wallpaper plugin drives mpvpaper.
           matches = [
             {
               namespace = "mpvpaper";
@@ -122,8 +128,11 @@ in {
         "Mod+M".action.spawn = [ "nocturne" ];
         "Mod+C".action.spawn = [ "codium" ];
         "Mod+W".action.spawn = [ "libreoffice" ];
-        # The phone owns the wallpaper now (Noctalia's is disabled).
-        "Mod+A".action.spawn = [ "qs" "-c" "sekaipop-phone" "ipc" "call" "phone" "go" "wallpapers" ];
+        # The phone used to open its wallpaper page here. With the phone
+        # disabled, Mod+A cycles Noctalia's own wallpaper and the palette
+        # follows it (theme.source = "wallpaper" in noctalia.nix).
+        # "Mod+A".action.spawn = [ "qs" "-c" "sekaipop-phone" "ipc" "call" "phone" "go" "wallpapers" ];
+        "Mod+A".action.spawn = noctalia "wallpaper-next";
 
 				# Window Management
         "Mod+Q".action.close-window = {};
@@ -143,7 +152,10 @@ in {
         "Ctrl+Alt+Delete".action.spawn = noctalia "panel-toggle session";
         "Mod+Shift+S".action = { screenshot = {}; };
         "Mod+V".action.spawn = noctalia "panel-toggle clipboard";
-        "Mod+Space".action.spawn = [ "qs" "-c" "sekaipop-phone" "ipc" "call" "phone" "toggle" ];
+        # Mod+Space toggled the phone's quick panel. With the phone disabled it
+        # opens Noctalia's control center instead.
+        # "Mod+Space".action.spawn = [ "qs" "-c" "sekaipop-phone" "ipc" "call" "phone" "toggle" ];
+        "Mod+Space".action.spawn = noctalia "panel-toggle control-center";
 
         # Focus
         "Mod+Left".action.focus-column-left = {};
