@@ -1,11 +1,17 @@
 { config, pkgs, inputs, lib, ... }: {
   # SekaiPop's phone (Quick Panel + Apps + Settings) as a small Quickshell
-  # shell on the Niri + Noctalia session. Imported only by home/home.nix: the
-  # Hyprland generation runs the whole shell from home/modules/sekaipop.nix.
+  # shell on the Niri + Noctalia session. The Hyprland generation runs the
+  # whole shell from home/modules/sekaipop.nix.
   #
-  # Noctalia keeps the bar, launcher, lock screen and session chrome. This
-  # module takes over notifications and the wallpaper (the matching toggles
-  # live in home/modules/noctalia.nix).
+  # DISABLED: no longer imported by home/home.nix. The phone was removed from
+  # the Noctalia session, which owns the wallpaper, notifications and theming
+  # again. This file and shell.qml are deliberately kept (not deleted) so the
+  # phone can be restored by un-commenting the import in home.nix and the
+  # toggles in home/modules/noctalia.nix and home/modules/niri.nix.
+  #
+  # Noctalia keeps the bar, launcher, lock screen and session chrome. When the
+  # import is live, this module takes over notifications and the wallpaper (the
+  # matching toggles live in home/modules/noctalia.nix).
 
   # Only what the phone shells out to and the Niri profile lacks. nmcli,
   # bluetoothctl, wpctl, systemd-inhibit and mpvpaper are already on PATH.

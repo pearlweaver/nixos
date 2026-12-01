@@ -20,7 +20,7 @@
   #   COD_PROTON=/path/to/proton cod-plutonium
   # Or bypass the sandbox for one launch:
   #   COD_SANDBOX=0 cod-plutonium
-  myModules.home.cod-clients = {
+  programs.cod-clients = {
     enable = true;
     sandbox = true;
 
