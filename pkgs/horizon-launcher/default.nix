@@ -14,7 +14,7 @@
 , vulkan-loader
 , wayland
 }:
-
+    
 let
   desktopItem = makeDesktopItem {
     name = "horizon-launcher";
