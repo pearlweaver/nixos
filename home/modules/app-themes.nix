@@ -43,6 +43,36 @@ in {
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
+  # Antigravity IDE is the same story as VSCodium: Noctalia's community
+  # template already rewrites its extension theme JSON (the `antigravity_ide`
+  # entry), but a running workbench only repaints from
+  # `workbench.colorCustomizations`. Keep the block in step with that file.
+  home.activation.antigravityNoctaliaSync = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    theme="$HOME/.antigravity-ide/extensions/noctalia.noctaliatheme-0.0.5-universal/themes/NoctaliaTheme-color-theme.json"
+    if [ -e "$theme" ]; then
+      ${appThemes}/bin/app-themes antigravity || true
+    fi
+  '';
+
+  systemd.user.services.antigravity-noctalia-theme = {
+    Unit.Description = "Mirror the Noctalia theme into Antigravity IDE's live colors";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${appThemes}/bin/app-themes antigravity";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  systemd.user.paths.antigravity-noctalia-theme = {
+    Unit.Description = "Re-sync Antigravity IDE when Noctalia rewrites its theme";
+    Path = {
+      PathChanged = "%h/.antigravity-ide/extensions/noctalia.noctaliatheme-0.0.5-universal/themes/NoctaliaTheme-color-theme.json";
+      # systemd derives this from the unit name; keep it explicit for the reader.
+      Unit = "antigravity-noctalia-theme.service";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   # Zen/Firefox reads userChrome.css only at startup, so the theme choice lives
   # in user.js (applied every start, never rewritten by Zen). The Catppuccin
   # theme stays installed but inactive; the generated userChrome then shows
