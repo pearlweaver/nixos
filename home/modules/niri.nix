@@ -100,6 +100,21 @@ in {
         #   place-within-backdrop = true;
         # }
         {
+          # Noctalia's static wallpaper is a Background layer surface named
+          # "noctalia-wallpaper"; the video-wallpaper plugin's Qt backend adds
+          # one per output as "noctalia-wallpaper-video-<connector>". Putting
+          # both in the backdrop keeps the wallpaper stationary while
+          # workspaces scroll and the overview zooms. layout.background-color
+          # is transparent (above), so the backdrop still shows through in
+          # normal view. Verify names with `niri msg layers`.
+          matches = [
+            {
+              namespace = "^noctalia-wallpaper(-video-.*)?$";
+            }
+          ];
+          place-within-backdrop = true;
+        }
+        {
           # Still needed: Noctalia's video-wallpaper plugin drives mpvpaper.
           matches = [
             {
@@ -128,11 +143,14 @@ in {
         "Mod+M".action.spawn = [ "nocturne" ];
         "Mod+C".action.spawn = [ "codium" ];
         "Mod+W".action.spawn = [ "libreoffice" ];
-        # The phone used to open its wallpaper page here. With the phone
-        # disabled, Mod+A cycles Noctalia's own wallpaper and the palette
-        # follows it (theme.source = "wallpaper" in noctalia.nix).
-        # "Mod+A".action.spawn = [ "qs" "-c" "sekaipop-phone" "ipc" "call" "phone" "go" "wallpapers" ];
-        "Mod+A".action.spawn = noctalia "wallpaper-next";
+        # Mod+A opens Noctalia's static wallpaper picker (panel id
+        # "wallpaper"); the palette follows the chosen wallpaper
+        # (theme.source = "wallpaper" in noctalia.nix). Mod+Shift+A opens the
+        # video-wallpaper plugin's picker, whose panel id is
+        # "noctalia/mpvpaper:picker". The phone used to open its own wallpaper
+        # page here; it is disabled, so these drive Noctalia directly.
+        "Mod+A".action.spawn = noctalia "panel-toggle wallpaper";
+        "Mod+Shift+A".action.spawn = noctalia "panel-toggle noctalia/mpvpaper:picker";
 
 				# Window Management
         "Mod+Q".action.close-window = {};
