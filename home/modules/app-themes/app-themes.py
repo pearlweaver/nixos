@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Push the Noctalia wallpaper palette into apps that do not watch it.
 
-Three jobs, one per app:
+Four jobs, one per app:
 
   vscodium   Mirror the rendered NoctaliaTheme ``colors`` into VSCodium's
              ``workbench.colorCustomizations``. VS Code applies that setting
@@ -10,6 +10,11 @@ Three jobs, one per app:
              own the same region. A different ``workbench.colorTheme`` means the
              block is removed instead: this must never hijack a theme the user
              picked.
+
+  antigravity
+             The same block, in the same format, for Antigravity IDE: it is a VS
+             Code fork, so it honours ``workbench.colorCustomizations`` exactly
+             like VSCodium does. Only the paths differ; both share ``editor()``.
 
   zen <path> Zen/Firefox reads ``userChrome.css`` only at startup, so the
              theme choice lives in ``user.js`` (applied every start and never
@@ -40,6 +45,13 @@ DEFAULT_THEME = os.path.join(
     ".vscode-oss/extensions/noctalia.noctaliatheme-0.0.5/themes/NoctaliaTheme-color-theme.json",
 )
 DEFAULT_SETTINGS = os.path.join(HOME, ".config/VSCodium/User/settings.json")
+# Noctalia's community template installs the IDE extension into this directory
+# itself, so the theme JSON only appears after the user has picked it once.
+DEFAULT_ANTIGRAVITY_THEME = os.path.join(
+    HOME,
+    ".antigravity-ide/extensions/noctalia.noctaliatheme-0.0.5-universal/themes/NoctaliaTheme-color-theme.json",
+)
+DEFAULT_ANTIGRAVITY_SETTINGS = os.path.join(HOME, ".config/Antigravity IDE/User/settings.json")
 DEFAULT_VESKTOP = os.path.join(HOME, ".config/vesktop/settings/settings.json")
 
 ZEN_PREFS = (
@@ -81,10 +93,13 @@ def _backup_once(path, text):
         _write_atomic(backup, text)
 
 
-def vscodium():
-    theme_path = _path("APP_THEMES_THEME_JSON", DEFAULT_THEME)
-    settings_path = _path("APP_THEMES_VSCODIUM_SETTINGS", DEFAULT_SETTINGS)
+def editor(theme_path, settings_path):
+    """Sync the Noctalia palette into a VS Code-family ``settings.json``.
 
+    VSCodium and Antigravity IDE are the same fork underneath, so the marker
+    block, the foreign-theme removal and the backup all live here once. Callers
+    only choose the two paths.
+    """
     theme_text = _read(theme_path)
     if theme_text is None:
         return 0
@@ -125,6 +140,23 @@ def vscodium():
         _backup_once(settings_path, text)
         _write_atomic(settings_path, new)
     return 0
+
+
+def vscodium():
+    return editor(
+        _path("APP_THEMES_THEME_JSON", DEFAULT_THEME),
+        _path("APP_THEMES_VSCODIUM_SETTINGS", DEFAULT_SETTINGS),
+    )
+
+
+def antigravity():
+    # Deliberately its own env vars: the two editors have different roots, and
+    # one service must never write the other's settings because of a shared
+    # override.
+    return editor(
+        _path("APP_THEMES_ANTIGRAVITY_THEME_JSON", DEFAULT_ANTIGRAVITY_THEME),
+        _path("APP_THEMES_ANTIGRAVITY_SETTINGS", DEFAULT_ANTIGRAVITY_SETTINGS),
+    )
 
 
 def zen(path):
@@ -212,11 +244,13 @@ def vesktop():
 
 def main(argv):
     if len(argv) < 2:
-        print("usage: app-themes {vscodium|zen [path]|vesktop}", file=sys.stderr)
+        print("usage: app-themes {vscodium|antigravity|zen [path]|vesktop}", file=sys.stderr)
         return 2
     command = argv[1]
     if command == "vscodium":
         return vscodium()
+    if command == "antigravity":
+        return antigravity()
     if command == "zen":
         return zen(argv[2] if len(argv) > 2 else "")
     if command == "vesktop":

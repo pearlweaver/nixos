@@ -73,4 +73,61 @@ APP_THEMES_ZEN_USER_JS="$tmp/user.js" python3 "$py" zen
 [ "$(count 'extensions.activeThemeID' "$tmp/user.js")" = 1 ] && ok 'zen theme pref once' || bad 'zen theme pref once'
 [ "$(count 'toolkit.legacyUserProfileCustomizations.stylesheets' "$tmp/user.js")" = 1 ] && ok 'zen css pref once' || bad 'zen css pref once'
 
+# 7. antigravity inserts the block into a fresh settings file
+printf '{\n    "workbench.colorTheme": "NoctaliaTheme"\n}\n' >"$tmp/ag-fresh.json"
+APP_THEMES_ANTIGRAVITY_THEME_JSON="$tmp/theme.json" APP_THEMES_ANTIGRAVITY_SETTINGS="$tmp/ag-fresh.json" \
+  python3 "$py" antigravity
+[ "$(count 'sekaipop:begin' "$tmp/ag-fresh.json")" = 1 ] && ok 'antigravity block inserted' || bad 'antigravity block inserted'
+grep -q '#141219' "$tmp/ag-fresh.json" && ok 'antigravity color applied' || bad 'antigravity color applied'
+
+# 8. antigravity replaces a stale block, then is idempotent
+cat >"$tmp/ag-stale.json" <<'JSON'
+{
+/* sekaipop:begin */ "workbench.colorCustomizations": { "editor.background": "#000000" }, /* sekaipop:end */
+    "workbench.colorTheme": "NoctaliaTheme"
+}
+JSON
+for _ in 1 2; do
+  APP_THEMES_ANTIGRAVITY_THEME_JSON="$tmp/theme.json" APP_THEMES_ANTIGRAVITY_SETTINGS="$tmp/ag-stale.json" \
+    python3 "$py" antigravity
+done
+[ "$(count 'sekaipop:begin' "$tmp/ag-stale.json")" = 1 ] && ok 'antigravity idempotent' || bad 'antigravity idempotent'
+grep -q '#000000' "$tmp/ag-stale.json" && bad 'antigravity stale color replaced' || ok 'antigravity stale color replaced'
+
+# 9. antigravity removes the block for a foreign theme
+cat >"$tmp/ag-foreign.json" <<'JSON'
+{
+/* sekaipop:begin */ "workbench.colorCustomizations": { "editor.background": "#162a34" }, /* sekaipop:end */
+    "workbench.colorTheme": "Default Dark+"
+}
+JSON
+APP_THEMES_ANTIGRAVITY_THEME_JSON="$tmp/theme.json" APP_THEMES_ANTIGRAVITY_SETTINGS="$tmp/ag-foreign.json" \
+  python3 "$py" antigravity
+[ "$(count 'sekaipop:begin' "$tmp/ag-foreign.json")" = 0 ] && ok 'antigravity foreign theme untouched' || bad 'antigravity foreign theme untouched'
+
+# 10. antigravity ignores the vscodium env vars
+printf '{\n    "workbench.colorTheme": "NoctaliaTheme"\n}\n' >"$tmp/vs-untouched.json"
+cp "$tmp/vs-untouched.json" "$tmp/vs-untouched.before"
+APP_THEMES_THEME_JSON="$tmp/theme.json" APP_THEMES_VSCODIUM_SETTINGS="$tmp/vs-untouched.json" \
+APP_THEMES_ANTIGRAVITY_THEME_JSON="$tmp/theme.json" APP_THEMES_ANTIGRAVITY_SETTINGS="$tmp/ag-fresh.json" \
+  python3 "$py" antigravity
+cmp -s "$tmp/vs-untouched.json" "$tmp/vs-untouched.before" && ok 'antigravity ignores vscodium env' || bad 'antigravity ignores vscodium env'
+
+# 11. a missing theme file is a no-op that still exits 0
+cp "$tmp/ag-fresh.json" "$tmp/ag-missing.before"
+if APP_THEMES_ANTIGRAVITY_THEME_JSON="$tmp/nope.json" APP_THEMES_ANTIGRAVITY_SETTINGS="$tmp/ag-fresh.json" \
+  python3 "$py" antigravity; then
+  cmp -s "$tmp/ag-fresh.json" "$tmp/ag-missing.before" && ok 'antigravity missing theme no-op' || bad 'antigravity missing theme no-op'
+else
+  bad 'antigravity missing theme exits 0'
+fi
+
+# 12. a missing settings file is a no-op that still exits 0
+if APP_THEMES_ANTIGRAVITY_THEME_JSON="$tmp/theme.json" APP_THEMES_ANTIGRAVITY_SETTINGS="$tmp/ag-none.json" \
+  python3 "$py" antigravity; then
+  [ ! -e "$tmp/ag-none.json" ] && ok 'antigravity missing settings no-op' || bad 'antigravity missing settings no-op'
+else
+  bad 'antigravity missing settings exits 0'
+fi
+
 exit "$fail"
