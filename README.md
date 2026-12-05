@@ -106,3 +106,7 @@ nix develop .#python # pandas, numpy, matplotlib, scipy, scikit-learn, ...
 ## Credits
 
 The desktop shell comes from [SekaiPop](https://github.com/Blapples/SekaiPop), and the Niri pill bar comes from [ChillPill-Shell](https://github.com/LUCKYS1NGHH/ChillPill-Shell).
+
+## License
+
+MIT License. See [LICENSE](LICENSE) for details.

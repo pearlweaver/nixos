@@ -31,6 +31,7 @@
     pinta
     blanket
     qimgv
+    antigravity-ide
     wine
     nocturne
     proton-vpn
