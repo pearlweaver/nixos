@@ -26,7 +26,8 @@
 
     # NOTE: no python3 env here on purpose. The audio analyzer
     # (VisualizerService.qml spawning scripts/cava/sekai_analyzer.py) needs
-    # numpy, but home/modules/perla.nix already puts one `python3.withPackages`
+    # numpy, but the Perla module (external input, repo ~/perla-app) already
+    # puts one `python3.withPackages`
     # env on PATH, and two python envs collide in buildEnv on bin/idle3.*.
     # numpy and aubio-ledfx are therefore added to Perla's existing env rather
     # than adding a second one. See the comment at that call site.

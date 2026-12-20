@@ -1,6 +1,7 @@
 { config, pkgs, inputs, ... }: {
   imports = [
     ./modules/niri.nix
+    ./modules/focus-music.nix
     ./modules/noctalia.nix
     ./modules/app-themes.nix
     # Disabled: the SekaiPop phone is no longer part of the Noctalia session.
@@ -12,7 +13,10 @@
     ./modules/apps.nix
     ./modules/packages.nix
     ./modules/xdg.nix
-    ./modules/perla.nix
+    # Perla is an external flake input now (repo: ~/perla-app). Its module is
+    # curried: the outer call supplies the sops secrets directory, which stays
+    # in this repo. Same import in home-chillpill.nix and home-sekaipop.nix.
+    (import "${inputs.perla}/perla.nix" { perlaSecretsDir = ../secrets; })
     ./modules/flutter.nix
     ./modules/cod-clients.nix
   ];

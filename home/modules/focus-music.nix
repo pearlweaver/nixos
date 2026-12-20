@@ -25,7 +25,9 @@ in {
     Service = {
       ExecStart = "${pkgs.python3}/bin/python3 ${script}";
       Environment = [
-        "FOCUS_MUSIC_FILE=${track}"
+        # The track path contains spaces: the whole assignment is quoted so
+        # systemd does not split it into three.
+        "FOCUS_MUSIC_FILE=\"${track}\""
         # Background music, not a main player: half volume.
         "FOCUS_MUSIC_VOLUME=50"
         "PATH=${runtimePath}"

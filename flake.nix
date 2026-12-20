@@ -71,10 +71,19 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+
+    # Perla lives in its own repo at ~/perla-app. Absolute path on purpose:
+    # a relative `path:../perla-app` resolves against this flake's store copy
+    # and fails in pure eval (verified). The lock pins the content by hash
+    # (git state included), so after editing or committing Perla run
+    # `nix flake update perla` before rebuilding.
+    perla = {
+      url = "path:/home/thedreamdev/perla-app";
+    };
   };
 
   # nixConfig = {
-  #  extra-substituters = [ "https://noctalia.cachix.org" ];
+  #  extra-substituters = [ "https://noctalia.KOix.org" ];
   #  extra-trusted-public-keys = [ "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=" ];
   #};
 
@@ -225,7 +234,7 @@
         modules = [
           ./home/home-chillpill.nix
           catppuccin.homeModules.catppuccin
-          # Declares programs.noctalia.* so perla.nix's launcher entry
+          # Declares programs.noctalia.* so the Perla module's launcher entry
           # evaluates. This is NOT home/modules/noctalia.nix: enable stays
           # false, so no daemon and no template generation.
           noctalia.homeModules.default

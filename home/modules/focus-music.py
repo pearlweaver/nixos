@@ -25,37 +25,9 @@ import time
 MUSIC = os.environ.get("FOCUS_MUSIC_FILE", "")
 VOLUME = os.environ.get("FOCUS_MUSIC_VOLUME", "100")
 # Name our own audio stream carries in the PipeWire graph; it is how the
-# snapshot tells our music apart from everything else that might be playing.
+# monitor events tell our music apart from everything else that might play.
 OUR_CLIENT = "focus-music"
 SOCKET = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "focus-music-mpv.sock")
-
-# PipeWire emits a burst of property changes for one logical event; wait until
-# the burst has been quiet for this long before taking a snapshot.
-SETTLE_SECONDS = 0.3
-
-
-def audio_streams_in_use():
-    """True when a stream other than ours is producing audio right now."""
-    dump = subprocess.run(
-        ["pw-dump", "-N"], capture_output=True, text=True, timeout=10, check=True
-    ).stdout
-    if not dump.strip():
-        return False
-    for obj in json.loads(dump):
-        if obj.get("type") != "PipeWire:Interface:Node":
-            continue
-        info = obj.get("info") or {}
-        props = info.get("props") or {}
-        # Only playback streams count: capture streams (a mic, the bar's
-        # visualizer) must not silence the music.
-        if props.get("media.class") != "Stream/Output/Audio":
-            continue
-        if info.get("state") != "running":
-            continue
-        if props.get("application.name") == OUR_CLIENT:
-            continue
-        return True
-    return False
 
 
 def connect_mpv(path, timeout=10.0):
@@ -114,7 +86,11 @@ class LineReader:
 
 
 class JsonStream:
-    """Decode a stream of concatenated JSON values (pw-dump --monitor output)."""
+    """Decode a stream of concatenated JSON values (pw-dump --monitor output).
+
+    pw-dump --monitor prints one complete JSON array per batch of changes: the
+    first is the whole current graph, later ones are the individual changes.
+    """
 
     def __init__(self, fd):
         self.fd = fd
@@ -140,6 +116,48 @@ class JsonStream:
             values.append(value)
             self.buffer = stripped[end:]
         return values
+
+
+class AudioActivity:
+    """What the PipeWire monitor says about playback streams.
+
+    Node state is tracked from the event stream itself rather than by taking
+    pw-dump snapshots: a snapshot is itself a PipeWire client, so its events
+    would trigger the next snapshot, forever.
+    """
+
+    def __init__(self):
+        # node id -> (application name, node state)
+        self.nodes = {}
+
+    def update(self, batches):
+        """Fold batches of monitor objects in; True if a playback stream changed."""
+        changed = False
+        for batch in batches:
+            for obj in batch:
+                node_id = obj.get("id")
+                info = obj.get("info")
+                if info is None:  # object removed
+                    if node_id in self.nodes:
+                        del self.nodes[node_id]
+                        changed = True
+                    continue
+                props = info.get("props") or {}
+                # Only playback streams count: capture streams (a mic, the bar's
+                # visualizer) must not silence the music.
+                if props.get("media.class") != "Stream/Output/Audio":
+                    continue
+                entry = (props.get("application.name"), info.get("state"))
+                if self.nodes.get(node_id) != entry:
+                    self.nodes[node_id] = entry
+                    changed = True
+        return changed
+
+    def in_use(self):
+        """True when a stream other than ours is producing audio right now."""
+        return any(
+            state == "running" and app != OUR_CLIENT for app, state in self.nodes.values()
+        )
 
 
 def main():
@@ -181,6 +199,15 @@ def main():
 
         niri_lines = LineReader(niri.stdout.fileno())
         pw_stream = JsonStream(pipewire.stdout.fileno())
+        audio = AudioActivity()
+
+        # The monitor's first batch is the complete current graph; read it
+        # before deciding anything so a stream already playing at startup is
+        # not briefly talked over.
+        initial = []
+        while not initial:
+            initial = pw_stream.read()
+        audio.update(initial)
 
         def focused_window():
             out = subprocess.run(
@@ -192,7 +219,7 @@ def main():
             return json.loads(out) if out else None
 
         focus_empty = focused_window() is None
-        other_audio = audio_streams_in_use()
+        other_audio = audio.in_use()
 
         def reconcile():
             nonlocal paused
@@ -207,9 +234,6 @@ def main():
         selector.register(niri.stdout, selectors.EVENT_READ, "niri")
         selector.register(pipewire.stdout, selectors.EVENT_READ, "pipewire")
 
-        dirty = False
-        dirty_at = 0.0
-
         while True:
             # mpv dying produces no event on either stream; a short select
             # timeout lets the service notice and let systemd restart it.
@@ -217,11 +241,7 @@ def main():
                 print("focus-music: mpv exited", file=sys.stderr)
                 return 1
 
-            timeout = 5.0
-            if dirty:
-                timeout = min(timeout, max(0.0, dirty_at + SETTLE_SECONDS - time.monotonic()))
-
-            for key, _ in selector.select(timeout):
+            for key, _ in selector.select(5.0):
                 try:
                     if key.data == "niri":
                         for line in niri_lines.read():
@@ -238,17 +258,12 @@ def main():
                             focus_empty = empty
                             reconcile()
                     else:
-                        pw_stream.read()
-                        dirty = True
-                        dirty_at = time.monotonic()
+                        if audio.update(pw_stream.read()):
+                            other_audio = audio.in_use()
+                            reconcile()
                 except EOFError:
                     print(f"focus-music: {key.data} stream ended", file=sys.stderr)
                     return 1
-
-            if dirty and time.monotonic() >= dirty_at + SETTLE_SECONDS:
-                dirty = False
-                other_audio = audio_streams_in_use()
-                reconcile()
     finally:
         mpv.terminate()
         try:

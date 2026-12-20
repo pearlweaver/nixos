@@ -8,5 +8,6 @@
     inter
     jetbrains-mono
     merriweather
+    (google-fonts.override { fonts = [ "Playfair Display" "Pinyon Script" "Inter" ]; })
   ];
 }

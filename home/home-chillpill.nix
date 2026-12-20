@@ -4,7 +4,7 @@
     ./modules/apps.nix
     ./modules/packages.nix
     ./modules/xdg.nix
-    ./modules/perla.nix
+    (import "${inputs.perla}/perla.nix" { perlaSecretsDir = ../secrets; })
     ./modules/flutter.nix
     ./modules/cod-clients.nix
   ];
